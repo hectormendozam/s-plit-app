@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.angular/
+.gradle/
+build/
+tmp/
+.tools/
+.env
+*.log
+.DS_Store
+showcase-site/

@@ -1,0 +1,10 @@
+node_modules
+dist
+build
+.gradle
+.env
+test
+src/main
+src/test
+gradle
+*.log

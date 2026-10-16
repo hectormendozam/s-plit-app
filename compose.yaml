@@ -1,0 +1,89 @@
+x-api-image: &api-image
+  image: split-api:local
+  build: ./backend
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: split
+      POSTGRES_USER: split_owner
+      POSTGRES_PASSWORD: ${MIGRATION_PASSWORD:-split_owner_local_only}
+      APP_DB_PASSWORD: ${DATABASE_PASSWORD:-split_local_only}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./infra/init-db.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U split_owner -d split"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+    networks: [database]
+  migrate:
+    <<: *api-image
+    command: ["node", "dist/database/prepare.js"]
+    environment:
+      DATABASE_URL: postgresql://db:5432/split
+      DATABASE_USER: split_app
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-split_local_only}
+      MIGRATION_USER: split_owner
+      MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:-split_owner_local_only}
+      DEMO_MODE: ${DEMO_MODE:-false}
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+    networks: [database]
+  api:
+    <<: *api-image
+    environment:
+      DATABASE_URL: postgresql://db:5432/split
+      DATABASE_USER: split_app
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-split_local_only}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SPLIT_PRODUCTION: ${SPLIT_PRODUCTION:-false}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:4200}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:4200,http://127.0.0.1:4200}
+      TRUSTED_PROXIES: 172.30.86.10/32
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      RESTAURANT_TIMEZONE: ${RESTAURANT_TIMEZONE:-America/Mexico_City}
+      PAYMENTS_ENABLED: ${PAYMENTS_ENABLED:-false}
+      PAYMENTS_LIVE: ${PAYMENTS_LIVE:-false}
+      COMMERCE_LAUNCH_APPROVED: ${COMMERCE_LAUNCH_APPROVED:-false}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_ACCOUNT_ID: ${STRIPE_ACCOUNT_ID:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_CONNECT_WEBHOOK_SECRET: ${STRIPE_CONNECT_WEBHOOK_SECRET:-}
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
+      MP_USER_ID: ${MP_USER_ID:-}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
+      RESTAURANT_PAYMENT_ACCOUNTS: ${RESTAURANT_PAYMENT_ACCOUNTS:-{}}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    networks: [database, frontend]
+  web:
+    build: .
+    ports: ["${WEB_PORT:-4200}:80"]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+    networks:
+      frontend:
+        ipv4_address: 172.30.86.10
+networks:
+  database:
+    internal: true
+  frontend:
+    ipam:
+      config:
+        - subnet: 172.30.86.0/24
+volumes:
+  postgres_data:

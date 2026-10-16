@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+const base=process.env.SPLIT_TEST_URL||'http://127.0.0.1:8080';let checks=0;
+async function call(path,{method='GET',body,cookie,headers={},status=200}={}) {
+  const response=await fetch(base+'/api'+path,{method,headers:{Origin:base,...(body!==undefined?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});
+  const data=await response.json();assert.equal(response.status,status,`${path}: ${JSON.stringify(data)}`);checks++;return {data,cookie:response.headers.get('set-cookie')?.split(';')[0],headers:response.headers};
+}
+assert.equal((await call('/health')).data.demo,true,'Use an explicit local demo environment.');
+await call('/account',{status:401});await call('/account/checkout',{method:'POST',body:{provider:'stripe'},status:401});await call('/staff/kitchen',{status:401});
+const admin=(await call('/auth/demo',{method:'POST',body:{slug:'lumbre',role:'ADMIN'}})).cookie;
+const kitchen=(await call('/auth/demo',{method:'POST',body:{slug:'lumbre',role:'KITCHEN'}})).cookie;
+await call('/staff/data',{cookie:kitchen,status:403});await call('/account/checkout',{method:'POST',cookie:kitchen,body:{provider:'stripe'},status:403});
+const k=(await call('/staff/kitchen',{cookie:kitchen})).data;
+assert.deepEqual(k.products,[]);assert.deepEqual(k.tables,[]);assert.ok(k.orders.every(o=>o.total===undefined&&o.tip===undefined&&o.items.every(i=>i.unitPrice===undefined)));checks+=3;
+await call('/account/checkout',{method:'POST',cookie:admin,body:{provider:'stripe',amount:1,paid:true},status:503});
+await call('/account/checkout',{method:'POST',cookie:admin,body:{provider:'https://evil.invalid'},status:400});
+await call('/auth/register',{method:'POST',body:{name:'X',slug:'test-security-invalid',email:'not-an-email',password:'short',acceptedTerms:true},status:400});
+await call('/auth/register',{method:'POST',body:{name:'X',slug:'test-security-invalid',email:'fixture@example.invalid',password:'Valid-test-only-pass-2026',acceptedTerms:false},status:400});
+await call('/auth/register',{method:'POST',body:{name:'X',slug:'../admin',email:'fixture@example.invalid',password:'Valid-test-only-pass-2026',acceptedTerms:true},status:400});
+await call('/auth/register',{method:'POST',body:{name:'X',slug:'lumbre',email:'fixture@example.invalid',password:'Valid-test-only-pass-2026',acceptedTerms:true},status:400});
+await call('/auth/register',{method:'POST',body:{name:'X',slug:'test-security-invalid',email:'fixture@example.invalid',password:'🔒'.repeat(30),acceptedTerms:true},status:400});
+await call('/auth/login',{method:'POST',body:{slug:"lumbre' OR '1'='1",email:'fixture@example.invalid',password:'unknown-password'},status:401});
+await call('/public/'+encodeURIComponent("lumbre' OR '1'='1")+'/menu',{status:404});
+await call('/auth/logout',{method:'POST',cookie:admin,body:{},headers:{Origin:base.replace('http:','https:')},status:403});
+await call('/auth/logout',{method:'POST',cookie:admin,body:{},headers:{Origin:'null'},status:403});
+await call('/auth/logout',{method:'POST',cookie:admin,body:{},headers:{'Content-Type':'text/plain'},status:415});
+await call('/auth/register',{method:'POST',body:{value:'x'.repeat(66000)},status:413});
+await call('/webhooks/stripe',{method:'POST',body:{type:'checkout.session.completed',livemode:true},headers:{Origin:'https://evil.invalid','Stripe-Signature':'t=1,v1=fake'},status:404});
+await call('/webhooks/stripe/fake',{method:'POST',body:{},headers:{Origin:'https://evil.invalid'},status:403});
+const data=(await call('/staff/data',{cookie:admin})).data;
+await call('/staff/theme',{method:'PUT',cookie:admin,body:{...data.restaurant,primaryColor:'url(javascript:alert(1))'},status:400});
+await call('/staff/products',{method:'POST',cookie:admin,body:{...data.products[0],image:'https://evil.invalid/a.svg'},status:400});
+const methods=(await call('/public/lumbre/payment-methods')).data;assert.deepEqual(methods.providers,[]);checks++;
+const a=await call('/account',{cookie:admin});assert.equal(a.headers.get('cache-control'),'no-store');assert.equal(a.headers.get('x-content-type-options'),'nosniff');assert.equal(a.data.setup,1000000);assert.equal(a.data.monthly,150000);checks+=4;
+await call('/auth/logout',{method:'POST',body:{},cookie:admin});await call('/account',{cookie:admin,status:401});
+console.log(`PASS: ${checks} security and commerce HTTP checks.`);

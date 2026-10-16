@@ -1,0 +1,49 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": { "analytics": false },
+  "projects": {
+    "s-plit": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.app.json",
+            "assets": [{ "glob": "**/*", "input": "public" }],
+            "styles": ["src/styles.css"],
+            "outputPath": "dist/s-plit",
+            "allowedCommonJsDependencies": ["qrcode", "dijkstrajs"]
+          },
+          "configurations": {
+            "production": {
+              "optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": false },
+              "budgets": [{ "type": "initial", "maximumWarning": "450kB", "maximumError": "650kB" }],
+              "outputHashing": "all"
+            },
+            "development": { "optimization": false, "sourceMap": true, "extractLicenses": false },
+            "presentation": {
+              "outputPath": "dist/presentation",
+              "index": "src/presentation/index.html",
+              "optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": false },
+              "fileReplacements": [{ "replace": "src/app/transport.ts", "with": "src/presentation/transport.ts" }]
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": { "buildTarget": "s-plit:build:production" },
+            "development": { "buildTarget": "s-plit:build:development" }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}

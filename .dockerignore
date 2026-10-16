@@ -1,0 +1,9 @@
+node_modules
+tmp
+.tools
+.git
+.angular
+dist
+backend
+legacy
+.env
