@@ -20,20 +20,22 @@ const b=(await call('/auth/demo',{method:'POST',body:{slug:'oliva',role:'ADMIN'}
 const k=(await call('/auth/demo',{method:'POST',body:{slug:'lumbre',role:'KITCHEN'}})).cookie;
 const dataA=(await call('/staff/data',{cookie:a})).data;
 const dataB=(await call('/staff/data',{cookie:b})).data;
-await call('/staff/theme',{method:'PUT',cookie:b,body:dataA.restaurant,displayedTenant:dataA.restaurant.id,status:409});
+const productBody=p=>({name:p.name,description:p.description,category:p.category,nameEn:p.nameEn,descriptionEn:p.descriptionEn,categoryEn:p.categoryEn,price:p.price,image:p.image,available:p.available,featured:p.featured});
+const themeBody=r=>({name:r.name,tagline:r.tagline,primaryColor:r.primaryColor,backgroundColor:r.backgroundColor,logoText:r.logoText,acceptingOrders:r.acceptingOrders});
+await call('/staff/theme',{method:'PUT',cookie:b,body:themeBody(dataA.restaurant),displayedTenant:dataA.restaurant.id,status:409});
 const product=dataA.products.find(p=>p.available);
 const table=dataA.tables.find(t=>t.active);
 const path='/public/lumbre';
 await call('/public/oliva/menu?table='+table.qrToken,{status:404});
-await call('/staff/theme',{method:'PUT',cookie:k,body:dataA.restaurant,status:403});
-await call('/staff/products/'+product.id,{method:'PUT',cookie:k,body:product,status:403});
-await call('/staff/products/'+product.id,{method:'PUT',cookie:b,body:product,status:404});
+await call('/staff/theme',{method:'PUT',cookie:k,body:themeBody(dataA.restaurant),status:403});
+await call('/staff/products/'+product.id,{method:'PUT',cookie:k,body:productBody(product),status:403});
+await call('/staff/products/'+product.id,{method:'PUT',cookie:b,body:productBody(product),status:404});
 const g1=(await call(path+'/session',{method:'POST',body:{qrToken:table.qrToken}})).data.token;
 const g2=(await call(path+'/session',{method:'POST',body:{qrToken:table.qrToken}})).data.token;
 await call('/public/oliva/orders',{token:g1,status:401});
 await call(path+'/orders',{method:'POST',token:g1,body:{guestName:'Prueba API',notes:'',tipPercent:0,items:[{productId:product.id,quantity:-1}],requestKey:randomUUID()},status:400});
 await call(path+'/orders',{method:'POST',token:g1,body:{guestName:'Prueba API',notes:'',tipPercent:0,items:[{productId:dataB.products[0].id,quantity:1}],requestKey:randomUUID()},status:400});
-const payload={guestName:'Prueba API',notes:'Pedido de verificación automatizada',tipPercent:10,items:[{productId:product.id,quantity:2,price:1}],requestKey:randomUUID()};
+const payload={guestName:'Prueba API',notes:'Pedido de verificación automatizada',tipPercent:10,items:[{productId:product.id,quantity:2}],requestKey:randomUUID()};
 try {
   const simultaneous=await Promise.all(Array.from({length:4},()=>call(path+'/orders',{method:'POST',token:g1,body:payload})));
   const order=simultaneous[0].data;fixtureIds.push(order.id);
@@ -64,15 +66,15 @@ try {
   await call('/staff/orders/'+order.id+'/refund',{method:'POST',cookie:a,body:{}});
   await call(path+'/orders/'+order.id+'/demo-payment',{method:'POST',token:g1,body:{success:true},status:400});
   try {
-    await call('/staff/products/'+product.id,{method:'PUT',cookie:a,body:{...product,available:false}});
+    await call('/staff/products/'+product.id,{method:'PUT',cookie:a,body:{...productBody(product),available:false}});
     await call(path+'/orders',{method:'POST',token:g1,body:{...payload,requestKey:randomUUID()},status:400});
-  } finally {await call('/staff/products/'+product.id,{method:'PUT',cookie:a,body:product});}
+  } finally {await call('/staff/products/'+product.id,{method:'PUT',cookie:a,body:productBody(product)});}
   try {
-    await call('/staff/theme',{method:'PUT',cookie:a,body:{...dataA.restaurant,primaryColor:'#455f86',acceptingOrders:false}});
+    await call('/staff/theme',{method:'PUT',cookie:a,body:{...themeBody(dataA.restaurant),primaryColor:'#455f86',acceptingOrders:false}});
     const themed=(await call(path+'/menu')).data;assert.equal(themed.restaurant.primaryColor,'#455f86');checks++;
     assert.equal((await call('/public/oliva/menu')).data.restaurant.primaryColor,dataB.restaurant.primaryColor);checks++;
     await call(path+'/orders',{method:'POST',token:g1,body:{...payload,requestKey:randomUUID()},status:400});
-  } finally {await call('/staff/theme',{method:'PUT',cookie:a,body:dataA.restaurant});}
+  } finally {await call('/staff/theme',{method:'PUT',cookie:a,body:themeBody(dataA.restaurant)});}
   const alternating=await Promise.all(Array.from({length:12},(_,i)=>call('/staff/data',{cookie:i%2?a:b}).then(r=>({i,data:r.data}))));
   for(const {i,data} of alternating){const tenant=(i%2?dataA:dataB).restaurant.id;assert.ok(data.products.every(p=>p.tenantId===tenant),'Tenant context leaked through connection pool');checks++;}
   await call('/auth/logout',{method:'POST',cookie:a,body:{}});await call('/staff/data',{cookie:a,status:401});

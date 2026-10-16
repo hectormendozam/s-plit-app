@@ -223,8 +223,16 @@ export class AdminPage {
     if (
       await this.s.action(async () => {
         await api('/staff/products' + (p.id ? '/' + p.id : ''), p.id ? 'PUT' : 'POST', {
-          ...p,
+          name: p.name,
+          description: p.description,
+          category: p.category,
+          nameEn: p.nameEn,
+          descriptionEn: p.descriptionEn,
+          categoryEn: p.categoryEn,
           price: Math.round(this.productPrice * 100),
+          image: p.image,
+          available: p.available,
+          featured: p.featured,
         });
         await this.s.refresh();
       }, 'Producto guardado.')
@@ -234,17 +242,36 @@ export class AdminPage {
   toggleProduct(p: Product) {
     void this.s.action(
       async () => {
-        await api('/staff/products/' + p.id, 'PUT', { ...p, available: !p.available });
+        await api('/staff/products/' + p.id, 'PUT', {
+          name: p.name,
+          description: p.description,
+          category: p.category,
+          nameEn: p.nameEn,
+          descriptionEn: p.descriptionEn,
+          categoryEn: p.categoryEn,
+          price: p.price,
+          image: p.image,
+          available: !p.available,
+          featured: p.featured,
+        });
         await this.s.refresh();
       },
       p.available ? 'Producto marcado como agotado.' : 'Producto disponible.',
     );
   }
   async saveTheme() {
-    if (!this.theme) return;
+    const theme = this.theme;
+    if (!theme) return;
     if (
       await this.s.action(async () => {
-        await api('/staff/theme', 'PUT', this.theme);
+        await api('/staff/theme', 'PUT', {
+          name: theme.name,
+          tagline: theme.tagline,
+          primaryColor: theme.primaryColor,
+          backgroundColor: theme.backgroundColor,
+          logoText: theme.logoText,
+          acceptingOrders: theme.acceptingOrders,
+        });
         await this.s.refresh();
       }, 'La nueva apariencia ya está en tu menú.')
     )
@@ -258,7 +285,11 @@ export class AdminPage {
     if (!t) return;
     if (
       await this.s.action(async () => {
-        await api('/staff/tables' + (t.id ? '/' + t.id : ''), t.id ? 'PUT' : 'POST', t);
+        await api('/staff/tables' + (t.id ? '/' + t.id : ''), t.id ? 'PUT' : 'POST', {
+          number: t.number,
+          seats: t.seats,
+          active: t.active,
+        });
         await this.s.refresh();
       }, 'Mesa guardada.')
     )

@@ -11,7 +11,8 @@ const kitchen=(await call('/auth/demo',{method:'POST',body:{slug:'lumbre',role:'
 await call('/staff/data',{cookie:kitchen,status:403});await call('/account/checkout',{method:'POST',cookie:kitchen,body:{provider:'stripe'},status:403});
 const k=(await call('/staff/kitchen',{cookie:kitchen})).data;
 assert.deepEqual(k.products,[]);assert.deepEqual(k.tables,[]);assert.ok(k.orders.every(o=>o.total===undefined&&o.tip===undefined&&o.items.every(i=>i.unitPrice===undefined)));checks+=3;
-await call('/account/checkout',{method:'POST',cookie:admin,body:{provider:'stripe',amount:1,paid:true},status:503});
+await call('/account/checkout',{method:'POST',cookie:admin,body:{provider:'stripe'},status:503});
+await call('/account/checkout',{method:'POST',cookie:admin,body:{provider:'stripe',amount:1,paid:true},status:400});
 await call('/account/checkout',{method:'POST',cookie:admin,body:{provider:'https://evil.invalid'},status:400});
 await call('/auth/register',{method:'POST',body:{name:'X',slug:'test-security-invalid',email:'not-an-email',password:'short',acceptedTerms:true},status:400});
 await call('/auth/register',{method:'POST',body:{name:'X',slug:'test-security-invalid',email:'fixture@example.invalid',password:'Valid-test-only-pass-2026',acceptedTerms:false},status:400});
@@ -29,6 +30,8 @@ await call('/webhooks/stripe/fake',{method:'POST',body:{},headers:{Origin:'https
 const data=(await call('/staff/data',{cookie:admin})).data;
 await call('/staff/theme',{method:'PUT',cookie:admin,body:{...data.restaurant,primaryColor:'url(javascript:alert(1))'},status:400});
 await call('/staff/products',{method:'POST',cookie:admin,body:{...data.products[0],image:'https://evil.invalid/a.svg'},status:400});
+await call('/staff/products',{method:'POST',cookie:admin,body:{name:'Nombre\u202Eoculto',description:'',category:'Prueba',price:100,image:'tacos',available:true,featured:false},status:400});
+await call('/staff/products',{method:'POST',cookie:admin,body:{name:'Producto',description:'',category:'Prueba',price:100,image:'tacos',available:true,featured:false,tenantId:'otro-restaurante'},status:400});
 const methods=(await call('/public/lumbre/payment-methods')).data;assert.deepEqual(methods.providers,[]);checks++;
 const a=await call('/account',{cookie:admin});assert.equal(a.headers.get('cache-control'),'no-store');assert.equal(a.headers.get('x-content-type-options'),'nosniff');assert.equal(a.data.setup,1000000);assert.equal(a.data.monthly,150000);checks+=4;
 await call('/auth/logout',{method:'POST',body:{},cookie:admin});await call('/account',{cookie:admin,status:401});

@@ -1,6 +1,6 @@
 # Revisión de seguridad de S-plit
 
-Actualizado: 28 de septiembre de 2026. Alcance: migración Angular/NestJS, consultas PostgreSQL, RLS, rutas, formularios, pagos, configuración y dependencias npm. Es una revisión de código y pruebas locales; **no es una certificación OWASP, PCI ni una prueba de penetración del alojamiento**. Los cobros reales siguen deshabilitados.
+Actualizado: 16 de octubre de 2026. Alcance: migración Angular/NestJS, consultas PostgreSQL, RLS, rutas, formularios, pagos, configuración y dependencias npm. Es una revisión de código y pruebas locales; **no es una certificación OWASP, PCI ni una prueba de penetración del alojamiento**. Los cobros reales siguen deshabilitados.
 
 ## Resultado y cambios
 
@@ -18,6 +18,9 @@ Actualizado: 28 de septiembre de 2026. Alcance: migración Angular/NestJS, consu
 - La demo deja de estar habilitada por defecto. Pagos y demo no pueden activarse juntos. `SPLIT_PRODUCTION=true` rechaza HTTP, cookies inseguras y credenciales locales predeterminadas.
 - Checkout con reserva exclusiva y llamadas a proveedores fuera de transacciones. Webhooks persistidos antes del acuse, worker con lease/token y reintentos, y confirmación idempotente. Una respuesta ambigua no provoca otro cargo automático.
 - El migrador usa credenciales separadas, checksums y bloqueo de ejecución concurrente. La API no ejecuta DDL y rechaza un rol que omita RLS. Métricas requieren un bearer secreto independiente; no aceptan la cookie de un restaurante como acceso global.
+- La capa de validación rechaza campos no declarados. Los textos de catálogo, marca, registro y pedido bloquean controles invisibles y de dirección bidireccional; se mantienen límites de longitud, tipos y listas permitidas.
+- Se añadieron traducciones inglesas opcionales por producto y marca. Angular interpola esos valores sin HTML dinámico. El menú de demostración tiene copia curada; el texto de un restaurante no se envía a un traductor externo.
+- Se revocaron privilegios accidentales de `PUBLIC` para tablas y secuencias, y `split_app` no puede crear objetos en `public`. Las tablas con tenant mantienen RLS forzado. Identidad, resolución de restaurante, rutas de pago, ventana de límites y cola de webhooks son tablas de control: se acceden solo desde servicios NestJS porque resuelven o procesan contexto antes de conocer el tenant. El rol de aplicación no es superusuario ni puede omitir RLS.
 
 ## Matriz de rutas
 

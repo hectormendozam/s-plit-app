@@ -3,6 +3,7 @@ import { hash as passwordHash } from 'bcrypt';
 import { Config } from '../common/config';
 import { hash, token } from '../common/crypto';
 import { Database } from './database';
+import { curatedEnglishProduct } from '../restaurants/translations.service';
 
 const catalogs: Record<string, [string, string, string, number, string][]> = {
   lumbre: [
@@ -43,15 +44,19 @@ export async function seed() {
       if ((await db.query('select id from restaurants where slug=$1', [slug])).length) continue;
       const tenant = randomUUID();
       await db.transaction(tenant, async () => {
-        await db.query('insert into restaurants values($1,$2,$3,$4,$5,$6,$7,true)', [
-          tenant,
-          slug,
-          slug === 'lumbre' ? 'Lumbre' : 'Oliva',
-          slug === 'lumbre' ? 'Cocina honesta. Buenos momentos.' : 'Fresco, de temporada y para compartir.',
-          slug === 'lumbre' ? '#d9633b' : '#47745a',
-          slug === 'lumbre' ? '#faf7f1' : '#f5f7f0',
-          slug === 'lumbre' ? 'Lu' : 'Ol',
-        ]);
+        await db.query(
+          'insert into restaurants(id,slug,name,tagline,primary_color,background_color,logo_text,accepting_orders,tagline_en) values($1,$2,$3,$4,$5,$6,$7,true,$8)',
+          [
+            tenant,
+            slug,
+            slug === 'lumbre' ? 'Lumbre' : 'Oliva',
+            slug === 'lumbre' ? 'Cocina honesta. Buenos momentos.' : 'Fresco, de temporada y para compartir.',
+            slug === 'lumbre' ? '#d9633b' : '#47745a',
+            slug === 'lumbre' ? '#faf7f1' : '#f5f7f0',
+            slug === 'lumbre' ? 'Lu' : 'Ol',
+            slug === 'lumbre' ? 'Honest cooking. Good moments.' : 'Fresh, seasonal, and made for sharing.',
+          ],
+        );
         for (const [email, name, role] of [
           ['admin@split.demo', 'Alex Rivera', 'ADMIN'],
           ['cocina@split.demo', 'Equipo de cocina', 'KITCHEN'],
@@ -80,12 +85,19 @@ export async function seed() {
         for (const [i, p] of catalogs[slug].entries()) {
           const id = randomUUID();
           products.push(id);
-          await db.query('insert into products values($1,$2,$3,$4,$5,$6,$7,true,$8)', [
-            id,
-            tenant,
-            ...p,
-            i < 2,
-          ]);
+          const english = curatedEnglishProduct(p[0]);
+          await db.query(
+            'insert into products(id,tenant_id,name,description,category,price,image,available,featured,name_en,description_en,category_en) values($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10,$11)',
+            [
+              id,
+              tenant,
+              ...p,
+              i < 2,
+              english?.nameEn ?? null,
+              english?.descriptionEn ?? null,
+              english?.categoryEn ?? null,
+            ],
+          );
         }
         const names = [
           'Mariana',

@@ -7,6 +7,32 @@ import { MenuData, Product, Order, photo, money, statusName } from './models';
 import { redirectCheckout } from './auth';
 import { VisiblePoller } from './polling';
 
+type Language = 'es' | 'en';
+const copy: Record<Language, Record<string, string>> = {
+  es: {
+    table: 'Mesa',
+    menuView: 'Vista del menú',
+    search: '¿Qué se te antoja?',
+    searchLabel: 'Buscar en el menú',
+    favourites: 'De los favoritos',
+    soldOut: 'Por ahora, agotado',
+    emptyTitle: 'No encontramos ese antojo.',
+    emptyText: 'Prueba con otra palabra o categoría.',
+    added: 'añadido a tu pedido',
+  },
+  en: {
+    table: 'Table',
+    menuView: 'Menu view',
+    search: 'What are you in the mood for?',
+    searchLabel: 'Search the menu',
+    favourites: 'Guest favourites',
+    soldOut: 'Sold out for now',
+    emptyTitle: 'We could not find that craving.',
+    emptyText: 'Try another word or category.',
+    added: 'added to your order',
+  },
+};
+
 export function contrastColor(hex: string): string {
   const c = hex
     .replace('#', '')
@@ -36,6 +62,7 @@ export class Guest implements OnDestroy {
   online = signal(true);
   busy = signal(false);
   tab = signal('menu');
+  language = signal<Language>('es');
   category = signal('Para ti');
   search = signal('');
   cartOpen = signal(false);
@@ -60,7 +87,9 @@ export class Guest implements OnDestroy {
     (this.data()?.products ?? []).filter(
       (p) =>
         (this.category() === 'Para ti' || p.category === this.category()) &&
-        (p.name + ' ' + p.description).toLowerCase().includes(this.search().toLowerCase()),
+        (this.nameFor(p) + ' ' + this.descriptionFor(p) + ' ' + this.categoryFor(p))
+          .toLocaleLowerCase()
+          .includes(this.search().toLocaleLowerCase()),
     ),
   );
   cartItems = computed(() =>
@@ -79,8 +108,44 @@ export class Guest implements OnDestroy {
     try {
       this.cart.set(JSON.parse(sessionStorage.getItem(this.key + '.cart') || '{}'));
       this.guestName = sessionStorage.getItem(this.key + '.name') || '';
+      const preferred = sessionStorage.getItem(this.key + '.language');
+      if (preferred === 'en' || preferred === 'es') this.language.set(preferred);
     } catch {}
     void this.load();
+  }
+  setLanguage(language: Language) {
+    this.language.set(language);
+    sessionStorage.setItem(this.key + '.language', language);
+  }
+  t(key: string) {
+    return copy[this.language()][key] ?? key;
+  }
+  nameFor(p: Product) {
+    return this.language() === 'en' ? p.nameEn || p.name : p.name;
+  }
+  descriptionFor(p: Product) {
+    return this.language() === 'en' ? p.descriptionEn || p.description : p.description;
+  }
+  categoryFor(p: Product) {
+    return this.language() === 'en' ? p.categoryEn || this.categoryLabel(p.category) : p.category;
+  }
+  categoryLabel(category: string) {
+    if (this.language() !== 'en') return category;
+    return (
+      (
+        {
+          'Para ti': 'For you',
+          Favoritos: 'Favourites',
+          Entradas: 'Starters',
+          'Platos fuertes': 'Mains',
+          Bebidas: 'Drinks',
+          Postres: 'Desserts',
+        } as Record<string, string>
+      )[category] ?? category
+    );
+  }
+  tagline(restaurant: MenuData['restaurant']) {
+    return this.language() === 'en' ? restaurant.taglineEn || restaurant.tagline : restaurant.tagline;
   }
   private menuRefreshed = 0;
   private methodsRefreshed = 0;
@@ -162,7 +227,7 @@ export class Guest implements OnDestroy {
     if (!p.available || !this.canOrder()) return;
     this.cart.update((c) => ({ ...c, [p.id]: Math.min(20, (c[p.id] || 0) + quantity) }));
     this.persist();
-    this.toast(p.name + ' añadido a tu pedido');
+    this.toast(this.nameFor(p) + ' ' + this.t('added'));
   }
   change(id: string, delta: number) {
     this.cart.update((c) => {

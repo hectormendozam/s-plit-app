@@ -1,35 +1,421 @@
-@if(loading()){<div class="loading-screen"><img src="/favicon.svg" alt="S-plit"/><span>Un buen momento está por empezar…</span><span class="loader"></span></div>}
-@else if(data();as d){<div class="guest-app" [style.--brand]="d.restaurant.primaryColor" [style.--on-brand]="contrast(d.restaurant.primaryColor)" [style.--guest-bg]="d.restaurant.backgroundColor" [style.--guest-text]="contrast(d.restaurant.backgroundColor)">
-<header class="guest-header"><a class="guest-brand" [href]="'/menu/'+slug+(qr?'?mesa='+qr:'')"><span>{{d.restaurant.logoText}}</span><strong>{{d.restaurant.name}}</strong></a><div class="table-chip"><s-icon name="table"/>{{d.table?'Mesa '+d.table.number:'Vista del menú'}}</div></header>
-@if(d.demo){<div class="guest-demo"><i></i>Estás explorando una demo · No se realizan cargos</div>}
-@if(!online()){<div class="connection-banner" role="alert">Sin conexión. Tu carrito sigue aquí.<button (click)="load()">Reintentar</button></div>}
-@if(error()){<div class="guest-error" role="alert">{{error()}}<button class="icon-button" aria-label="Cerrar mensaje" (click)="error.set('')"><s-icon name="close"/></button>@if(error().includes('sesión')){<button class="button secondary" (click)="newSession()">Renovar sesión de mesa</button>}</div>}
-<main class="guest-main">
-@if(tab()==='menu'){
-  <section class="guest-hero"><div class="guest-hero-copy"><div class="eyebrow"><span></span>HECHO CON CALMA. SERVIDO CON GUSTO.</div><h1>Hoy se antoja<br/>un buen momento<span>.</span></h1><p>{{d.restaurant.tagline}}</p><div class="guest-hero-meta"><span><s-icon name="clock"/>Recién hecho para ti</span><span><s-icon name="leaf"/>Ingredientes frescos</span></div></div><div class="guest-hero-picture"><img [src]="photo(d.products[0]?.image||'tacos')" alt="Un platillo recién preparado"/><div class="hero-food-tag"><s-icon name="heart"/><span>Tu próxima<br/><strong>buena elección.</strong></span></div></div></section>
-  @if(!d.restaurant.acceptingOrders){<div class="guest-info"><s-icon name="pause"/><div><strong>Estamos tomando una pequeña pausa.</strong><p>Puedes explorar el menú. En breve volveremos a recibir pedidos.</p></div></div>}
-  @if(!d.table){<div class="guest-info"><s-icon name="qr"/><div><strong>¿Ya estás en tu mesa?</strong><p>Escanea su código QR para hacer tu pedido.</p></div></div>}
-  <div class="guest-menu-heading"><div><div class="eyebrow">BUENA COMIDA. A TU RITMO.</div><h2>Encuentra tu antojo</h2></div><div class="search-field"><s-icon name="search"/><input aria-label="Buscar en el menú" placeholder="¿Qué se te antoja?" [ngModel]="search()" (ngModelChange)="search.set($event)"/></div></div>
-  <nav class="guest-categories" aria-label="Categorías del menú">@for(c of categories();track c){<button [class.active]="category()===c" (click)="category.set(c)">@if(c==='Para ti'){<s-icon name="flame"/>}{{c}}</button>}</nav>
-  <div class="guest-products">@for(p of filtered();track p.id){<article class="guest-product" [class.sold-out]="!p.available"><button class="guest-product-photo" [attr.aria-label]="'Ver '+p.name" (click)="openProduct(p)"><img [src]="photo(p.image)" [alt]="p.name" loading="lazy"/>@if(p.featured){<span class="featured-tag"><s-icon name="flame"/>De los favoritos</span>}@if(!p.available){<span class="sold-label">Por ahora, agotado</span>}</button><div class="guest-product-info"><span class="product-category">{{p.category}}</span><button class="product-name-button" (click)="openProduct(p)"><h3>{{p.name}}</h3></button><p>{{p.description}}</p><div class="guest-product-bottom"><strong>{{money(p.price)}}<small>MXN</small></strong>@if(cart()[p.id]){<div class="quantity-control"><button [attr.aria-label]="'Quitar uno de '+p.name" (click)="change(p.id,-1)"><s-icon name="minus"/></button><span>{{cart()[p.id]}}</span><button [attr.aria-label]="'Añadir uno de '+p.name" [disabled]="!p.available||!canOrder()||cart()[p.id]>=20" (click)="change(p.id,1)"><s-icon name="plus"/></button></div>}@else{<button class="add-button" [disabled]="!p.available||!canOrder()" [attr.aria-label]="'Añadir '+p.name" (click)="add(p)"><s-icon name="plus"/></button>}</div></div></article>}@empty{<div class="empty"><s-icon name="search"/><h3>No encontramos ese antojo.</h3><p>Prueba con otra palabra o categoría.</p></div>}</div>
-  <div class="guest-bottom-note"><s-icon name="users"/><p>La mesa se comparte. El pedido es tuyo.<br/><span>Cada persona elige y paga lo suyo, sin complicaciones.</span></p></div>
+@if(loading()){
+<div class="loading-screen">
+  <img src="/favicon.svg" alt="S-plit" /><span>Un buen momento está por empezar…</span
+  ><span class="loader"></span>
+</div>
+} @else if(data();as d){
+<div
+  class="guest-app"
+  [style.--brand]="d.restaurant.primaryColor"
+  [style.--on-brand]="contrast(d.restaurant.primaryColor)"
+  [style.--guest-bg]="d.restaurant.backgroundColor"
+  [style.--guest-text]="contrast(d.restaurant.backgroundColor)"
+>
+  <header class="guest-header">
+    <a class="guest-brand" [href]="'/menu/'+slug+(qr?'?mesa='+qr:'')"
+      ><span>{{d.restaurant.logoText}}</span><strong>{{d.restaurant.name}}</strong></a
+    >
+    <div class="guest-header-actions">
+      <div class="language-switch" role="group" aria-label="Menu language">
+        <button type="button" [class.active]="language()==='es'" [attr.aria-pressed]="language()==='es'" (click)="setLanguage('es')">ES</button><span aria-hidden="true">/</span><button type="button" [class.active]="language()==='en'" [attr.aria-pressed]="language()==='en'" (click)="setLanguage('en')">EN</button>
+      </div>
+      <div class="table-chip"><s-icon name="table" />{{d.table?t('table')+' '+d.table.number:t('menuView')}}</div>
+    </div>
+  </header>
+  @if(d.demo){
+  <div class="guest-demo"><i></i>Estás explorando una demo · No se realizan cargos</div>
+  } @if(!online()){
+  <div class="connection-banner" role="alert">
+    Sin conexión. Tu carrito sigue aquí.<button (click)="load()">Reintentar</button>
+  </div>
+  } @if(error()){
+  <div class="guest-error" role="alert">
+    {{error()}}<button class="icon-button" aria-label="Cerrar mensaje" (click)="error.set('')">
+      <s-icon name="close" /></button
+    >@if(error().includes('sesión')){<button class="button secondary" (click)="newSession()">
+      Renovar sesión de mesa</button
+    >}
+  </div>
+  }
+  <main class="guest-main">
+    @if(tab()==='menu'){
+    <section class="guest-hero">
+      <div class="guest-hero-copy">
+        <div class="eyebrow"><span></span>HECHO CON CALMA. SERVIDO CON GUSTO.</div>
+        <h1>Hoy se antoja<br />un buen momento<span>.</span></h1>
+        <p>{{tagline(d.restaurant)}}</p>
+        <div class="guest-hero-meta">
+          <span><s-icon name="clock" />Recién hecho para ti</span
+          ><span><s-icon name="leaf" />Ingredientes frescos</span>
+        </div>
+      </div>
+      <div class="guest-hero-picture">
+        <img [src]="photo(d.products[0]?.image||'tacos')" alt="Un platillo recién preparado" />
+        <div class="hero-food-tag">
+          <s-icon name="heart" /><span>Tu próxima<br /><strong>buena elección.</strong></span>
+        </div>
+      </div>
+    </section>
+    @if(!d.restaurant.acceptingOrders){
+    <div class="guest-info">
+      <s-icon name="pause" />
+      <div>
+        <strong>Estamos tomando una pequeña pausa.</strong>
+        <p>Puedes explorar el menú. En breve volveremos a recibir pedidos.</p>
+      </div>
+    </div>
+    } @if(!d.table){
+    <div class="guest-info">
+      <s-icon name="qr" />
+      <div>
+        <strong>¿Ya estás en tu mesa?</strong>
+        <p>Escanea su código QR para hacer tu pedido.</p>
+      </div>
+    </div>
+    }
+    <div class="guest-menu-heading">
+      <div>
+        <div class="eyebrow">BUENA COMIDA. A TU RITMO.</div>
+        <h2>{{language()==='en'?'Find your craving':'Encuentra tu antojo'}}</h2>
+      </div>
+      <div class="search-field">
+        <s-icon name="search" /><input
+          [attr.aria-label]="t('searchLabel')"
+          [placeholder]="t('search')"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </div>
+    </div>
+    <nav class="guest-categories" aria-label="Categorías del menú">
+      @for(c of categories();track c){<button [class.active]="category()===c" (click)="category.set(c)">
+        @if(c==='Para ti'){<s-icon name="flame" />}{{categoryLabel(c)}}</button
+      >}
+    </nav>
+    <div class="guest-products">
+      @for(p of filtered();track p.id){
+      <article class="guest-product" [class.sold-out]="!p.available">
+        <button class="guest-product-photo" [attr.aria-label]="'View '+nameFor(p)" (click)="openProduct(p)">
+          <img [src]="photo(p.image)" [alt]="nameFor(p)" loading="lazy" />@if(p.featured){<span
+            class="featured-tag"
+            ><s-icon name="flame" />{{t('favourites')}}</span
+          >}@if(!p.available){<span class="sold-label">{{t('soldOut')}}</span>}
+        </button>
+        <div class="guest-product-info">
+          <span class="product-category">{{categoryFor(p)}}</span
+          ><button class="product-name-button" (click)="openProduct(p)"><h3>{{nameFor(p)}}</h3></button>
+          <p>{{descriptionFor(p)}}</p>
+          <div class="guest-product-bottom">
+            <strong>{{money(p.price)}}<small>MXN</small></strong
+            >@if(cart()[p.id]){
+            <div class="quantity-control">
+              <button [attr.aria-label]="'Quitar uno de '+p.name" (click)="change(p.id,-1)">
+                <s-icon name="minus" /></button
+              ><span>{{cart()[p.id]}}</span
+              ><button
+                [attr.aria-label]="'Añadir uno de '+p.name"
+                [disabled]="!p.available||!canOrder()||cart()[p.id]>=20"
+                (click)="change(p.id,1)"
+              >
+                <s-icon name="plus" />
+              </button>
+            </div>
+            }@else{<button
+              class="add-button"
+              [disabled]="!p.available||!canOrder()"
+              [attr.aria-label]="'Añadir '+p.name"
+              (click)="add(p)"
+            >
+              <s-icon name="plus" /></button
+            >}
+          </div>
+        </div>
+      </article>
+      }@empty{
+      <div class="empty">
+        <s-icon name="search" />
+        <h3>{{t('emptyTitle')}}</h3>
+        <p>{{t('emptyText')}}</p>
+      </div>
+      }
+    </div>
+    <div class="guest-bottom-note">
+      <s-icon name="users" />
+      <p>
+        La mesa se comparte. El pedido es tuyo.<br /><span
+          >Cada persona elige y paga lo suyo, sin complicaciones.</span
+        >
+      </p>
+    </div>
+    } @else{
+    <div class="guest-orders-heading">
+      <div class="eyebrow">YA CASI LLEGA LO BUENO</div>
+      <h1>Mis pedidos<span>.</span></h1>
+      <p>Sigue lo tuyo, del primer antojo a tu mesa.</p>
+    </div>
+    <div class="guest-orders">
+      @for(o of orders();track o.id){
+      <article class="guest-order">
+        <div class="guest-order-top">
+          <div>
+            <span class="eyebrow">MESA {{o.tableNumber}}</span>
+            <h2>Pedido #{{o.number}}</h2>
+          </div>
+          <span class="status" [attr.data-status]="o.status"><i></i>{{statusName(o.status)}}</span>
+        </div>
+        @if(o.status==='CANCELLED'){
+        <div class="guest-info">
+          Este pedido fue cancelado. {{o.paymentStatus==='REFUNDED'?'El reembolso de prueba está
+          registrado.':''}}
+        </div>
+        }@else if(o.status==='PAYMENT_PENDING'){
+        <div class="guest-info">
+          <s-icon name="card" />
+          <p>Tu pedido espera la confirmación del pago.</p>
+          <button class="button primary" (click)="pending.set(o)">Continuar pago</button>
+        </div>
+        }@else{
+        <div class="order-progress">
+          @for(step of ['Recibido','Preparando','Listo','Entregado'];track step;let i=$index){
+          <div [class.reached]="progress(o)>=i">
+            <span>@if(progress(o)>i){<s-icon name="check" />}@else{<i></i>}</span><small>{{step}}</small>
+          </div>
+          }
+        </div>
+        }@for(item of o.items;track item.productId){
+        <div class="guest-order-item">
+          <span>{{item.quantity}}× {{item.name}}</span
+          ><strong>{{money(item.unitPrice*item.quantity)}}</strong>
+        </div>
+        }
+        <div class="guest-order-total">
+          <span>Total con propina</span><strong>{{money(o.total)}} MXN</strong>
+        </div>
+        @if(o.status==='READY'){
+        <p class="ready-message">
+          <s-icon name="check" />¡Tu pedido está listo! El equipo te lo entregará en tu mesa.
+        </p>
+        }
+      </article>
+      }@empty{
+      <div class="empty guest-empty">
+        <div><s-icon name="bag" /></div>
+        <h2>Tu próximo buen momento.</h2>
+        <p>Elige algo del menú y sigue tu pedido desde aquí.</p>
+        <button class="button primary" (click)="tab.set('menu')">
+          Explorar el menú<s-icon name="arrow" />
+        </button>
+      </div>
+      }
+    </div>
+    }
+    <footer class="guest-footer">
+      <span>Precios en MXN</span>
+      <div>hecho fácil con <a href="/" target="_blank" rel="noopener">S-plit</a></div>
+    </footer>
+  </main>
+  @if(count()&&tab()==='menu'){<button class="floating-cart" (click)="cartOpen.set(true)">
+    <span class="cart-count">{{count()}}</span><strong>Ver mi pedido</strong><span>{{money(total())}}</span
+    ><s-icon name="arrow" /></button
+  >}
+  <nav class="guest-bottom-nav" aria-label="Mi visita">
+    <button [class.active]="tab()==='menu'" (click)="tab.set('menu')"><s-icon name="menu" />Menú</button
+    ><button (click)="cartOpen.set(true)">
+      <div class="bag-icon"><s-icon name="bag" />@if(count()){<b>{{count()}}</b>}</div>
+      Mi carrito</button
+    ><button [class.active]="tab()==='orders'" (click)="tab.set('orders')">
+      <s-icon name="orders" />Mis pedidos
+    </button>
+  </nav>
+
+  @if(detail();as p){
+  <div class="modal-backdrop guest-overlay" (click)="detail.set(null)">
+    <section
+      class="modal product-detail"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Detalle del platillo"
+      (click)="$event.stopPropagation()"
+    >
+      <button class="icon-button modal-close" aria-label="Cerrar detalle" (click)="detail.set(null)">
+        <s-icon name="close" /></button
+      ><img [src]="photo(p.image)" [alt]="nameFor(p)" />
+      <div class="product-detail-body">
+        <span class="eyebrow">{{categoryFor(p)}}</span>
+        <h2>{{nameFor(p)}}</h2>
+        <p>{{descriptionFor(p)}}</p>
+        <div class="detail-bottom">
+          <div class="quantity-control">
+            <button aria-label="Reducir cantidad" (click)="quantity=quantity>1?quantity-1:1">
+              <s-icon name="minus" /></button
+            ><span>{{quantity}}</span
+            ><button aria-label="Aumentar cantidad" (click)="quantity=quantity<20?quantity+1:20">
+              <s-icon name="plus" />
+            </button>
+          </div>
+          <button
+            class="button primary"
+            [disabled]="!p.available||!canOrder()"
+            (click)="add(p,quantity);detail.set(null)"
+          >
+            {{p.available?'Añadir · '+money(p.price*quantity):'Agotado'}}<s-icon name="plus" />
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+  } @if(cartOpen()){
+  <div class="modal-backdrop drawer-backdrop guest-overlay" (click)="cartOpen.set(false)">
+    <section
+      class="order-drawer cart-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mi carrito"
+      (click)="$event.stopPropagation()"
+    >
+      <header>
+        <div>
+          <div class="eyebrow">JUSTO LO QUE SE TE ANTOJÓ</div>
+          <h2>Tu pedido<span>.</span></h2>
+        </div>
+        <button class="icon-button" aria-label="Cerrar carrito" (click)="cartOpen.set(false)">
+          <s-icon name="close" />
+        </button>
+      </header>
+      @if(count()){@for(p of cartItems();track p.id){
+      <div class="cart-item">
+        <img [src]="photo(p.image)" [alt]="nameFor(p)" />
+        <div>
+          <strong>{{nameFor(p)}}</strong><span>{{money(p.price)}}@if(!p.available){ · {{t('soldOut')}}}</span>
+          <div class="quantity-control">
+            <button [attr.aria-label]="'Quitar '+p.name" (click)="change(p.id,-1)">
+              <s-icon name="minus" /></button
+            ><span>{{p.quantity}}</span
+            ><button
+              [attr.aria-label]="'Añadir '+p.name"
+              [disabled]="p.quantity>=20"
+              (click)="change(p.id,1)"
+            >
+              <s-icon name="plus" />
+            </button>
+          </div>
+        </div>
+        <b>{{money(p.price*p.quantity)}}</b>
+      </div>
+      }
+      <form (ngSubmit)="checkout()">
+        <label
+          >¿Cómo te llamas?<input
+            name="guestName"
+            [(ngModel)]="guestName"
+            placeholder="Para identificar tu pedido"
+            maxlength="60"
+            required
+            autocomplete="given-name" /></label
+        ><label
+          >Algo que debamos saber <span class="optional">(opcional)</span
+          ><textarea
+            name="notes"
+            [(ngModel)]="notes"
+            maxlength="240"
+            rows="2"
+            placeholder="Por ejemplo: sin cebolla, por favor."
+          ></textarea></label
+        ><label>Un gracias para el equipo <span class="optional">(opcional)</span></label>
+        <div class="tip-options">
+          @for(t of [0,10,15,20];track t){<button
+            type="button"
+            [class.active]="tip()===t"
+            (click)="tip.set(t)"
+          >
+            {{t===0?'Sin propina':t+'%'}}</button
+          >}
+        </div>
+        <div class="order-totals">
+          <div><span>Subtotal</span><span>{{money(subtotal())}}</span></div>
+          <div><span>Propina</span><span>{{money(tipAmount())}}</span></div>
+          <div class="total"><strong>Total</strong><strong>{{money(total())}} MXN</strong></div>
+        </div>
+        @if(error()){
+        <p class="error-text" role="alert">{{error()}}</p>
+        }<button class="button primary wide" [disabled]="busy()||!canOrder()">
+          {{busy()?'Preparando tu pedido…':'Continuar al pago'}}<s-icon name="arrow" />
+        </button>
+        <p class="checkout-note">Tu pedido llega a cocina cuando se confirma el pago.</p>
+      </form>
+      }@else{
+      <div class="empty guest-empty">
+        <s-icon name="bag" />
+        <h3>Un carrito lleno de posibilidades.</h3>
+        <p>Elige tu próximo favorito del menú.</p>
+        <button class="button primary" (click)="cartOpen.set(false);tab.set('menu')">Ver el menú</button>
+      </div>
+      }
+    </section>
+  </div>
+  } @if(pending();as o){
+  <div class="modal-backdrop guest-overlay">
+    <section class="modal payment-modal" role="dialog" aria-modal="true" aria-label="Pago del pedido">
+      <button
+        class="icon-button modal-close"
+        aria-label="Continuar el pago después"
+        (click)="pending.set(null);tab.set('orders')"
+      >
+        <s-icon name="close" />
+      </button>
+      <div class="payment-illustration"><s-icon name="card" /></div>
+      <div class="eyebrow">UN PASO MÁS PARA DISFRUTAR</div>
+      <h2>{{d.demo?'Probemos tu pedido.':'Confirma tu pedido.'}}</h2>
+      <p>Pedido #{{o.number}} · Mesa {{o.tableNumber}}</p>
+      <strong class="payment-amount">{{money(o.total)}} <small>MXN</small></strong> @if(d.demo){
+      <div class="demo-note">
+        Este es un pago simulado. No necesitas tarjeta y no se realizará ningún cargo.
+      </div>
+      <button class="button primary wide" [disabled]="busy()||!online()" (click)="pay(true)">
+        {{busy()?'Confirmando…':'Simular pago exitoso'}}<s-icon name="check" /></button
+      ><button class="button secondary wide" [disabled]="busy()" (click)="pay(false)">
+        Probar pago rechazado</button
+      >} @else if(providers().length){
+      <p>Elige cómo pagar a {{d.restaurant.name}}:</p>
+      @if(providers().includes('stripe')){<button
+        class="button primary wide"
+        [disabled]="busy()||!online()"
+        (click)="checkoutProvider('stripe')"
+      >
+        Tarjeta · Apple Pay · Google Pay<s-icon name="card" />
+      </button>
+      <p class="checkout-note">
+        Apple Pay y Google Pay aparecerán en el checkout si tu dispositivo y tarjeta son compatibles.
+      </p>
+      }@if(providers().includes('mercadopago')){<button
+        class="button secondary wide"
+        [disabled]="busy()||!online()"
+        (click)="checkoutProvider('mercadopago')"
+      >
+        Mercado Pago<s-icon name="external" /></button
+      >}
+      <p class="checkout-note">
+        Continuarás en la página segura de la pasarela. Aquí no solicitamos datos de tarjeta.
+      </p>
+      } @else{
+      <div class="demo-note">
+        El restaurante aún no ha conectado su cuenta de pagos. No se ha realizado ningún cargo.
+      </div>
+      } @if(error()){
+      <p class="error-text" role="alert">{{error()}}</p>
+      }
+      <p class="checkout-note">Tu pedido llega a cocina únicamente después de confirmar el pago.</p>
+    </section>
+  </div>
+  } @if(notice()){
+  <div class="guest-toast" role="status"><s-icon name="check" />{{notice()}}</div>
+  }
+</div>
+} @else{
+<div class="loading-screen">
+  <img src="/favicon.svg" alt="S-plit" />
+  <h1>No pudimos abrir este menú.</h1>
+  <p>{{error()}}</p>
+  <button class="button primary" (click)="load()">Volver a intentar</button>
+</div>
 }
-@else{
-  <div class="guest-orders-heading"><div class="eyebrow">YA CASI LLEGA LO BUENO</div><h1>Mis pedidos<span>.</span></h1><p>Sigue lo tuyo, del primer antojo a tu mesa.</p></div><div class="guest-orders">@for(o of orders();track o.id){<article class="guest-order"><div class="guest-order-top"><div><span class="eyebrow">MESA {{o.tableNumber}}</span><h2>Pedido #{{o.number}}</h2></div><span class="status" [attr.data-status]="o.status"><i></i>{{statusName(o.status)}}</span></div>@if(o.status==='CANCELLED'){<div class="guest-info">Este pedido fue cancelado. {{o.paymentStatus==='REFUNDED'?'El reembolso de prueba está registrado.':''}}</div>}@else if(o.status==='PAYMENT_PENDING'){<div class="guest-info"><s-icon name="card"/><p>Tu pedido espera la confirmación del pago.</p><button class="button primary" (click)="pending.set(o)">Continuar pago</button></div>}@else{<div class="order-progress">@for(step of ['Recibido','Preparando','Listo','Entregado'];track step;let i=$index){<div [class.reached]="progress(o)>=i"><span>@if(progress(o)>i){<s-icon name="check"/>}@else{<i></i>}</span><small>{{step}}</small></div>}</div>}@for(item of o.items;track item.productId){<div class="guest-order-item"><span>{{item.quantity}}× {{item.name}}</span><strong>{{money(item.unitPrice*item.quantity)}}</strong></div>}<div class="guest-order-total"><span>Total con propina</span><strong>{{money(o.total)}} MXN</strong></div>@if(o.status==='READY'){<p class="ready-message"><s-icon name="check"/>¡Tu pedido está listo! El equipo te lo entregará en tu mesa.</p>}</article>}@empty{<div class="empty guest-empty"><div><s-icon name="bag"/></div><h2>Tu próximo buen momento.</h2><p>Elige algo del menú y sigue tu pedido desde aquí.</p><button class="button primary" (click)="tab.set('menu')">Explorar el menú<s-icon name="arrow"/></button></div>}</div>
-}
-<footer class="guest-footer"><span>Precios en MXN</span><div>hecho fácil con <a href="/" target="_blank" rel="noopener">S-plit</a></div></footer></main>
-@if(count()&&tab()==='menu'){<button class="floating-cart" (click)="cartOpen.set(true)"><span class="cart-count">{{count()}}</span><strong>Ver mi pedido</strong><span>{{money(total())}}</span><s-icon name="arrow"/></button>}
-<nav class="guest-bottom-nav" aria-label="Mi visita"><button [class.active]="tab()==='menu'" (click)="tab.set('menu')"><s-icon name="menu"/>Menú</button><button (click)="cartOpen.set(true)"><div class="bag-icon"><s-icon name="bag"/>@if(count()){<b>{{count()}}</b>}</div>Mi carrito</button><button [class.active]="tab()==='orders'" (click)="tab.set('orders')"><s-icon name="orders"/>Mis pedidos</button></nav>
-
-@if(detail();as p){<div class="modal-backdrop guest-overlay" (click)="detail.set(null)"><section class="modal product-detail" role="dialog" aria-modal="true" aria-label="Detalle del platillo" (click)="$event.stopPropagation()"><button class="icon-button modal-close" aria-label="Cerrar detalle" (click)="detail.set(null)"><s-icon name="close"/></button><img [src]="photo(p.image)" [alt]="p.name"/><div class="product-detail-body"><span class="eyebrow">{{p.category}}</span><h2>{{p.name}}</h2><p>{{p.description}}</p><div class="detail-bottom"><div class="quantity-control"><button aria-label="Reducir cantidad" (click)="quantity=quantity>1?quantity-1:1"><s-icon name="minus"/></button><span>{{quantity}}</span><button aria-label="Aumentar cantidad" (click)="quantity=quantity<20?quantity+1:20"><s-icon name="plus"/></button></div><button class="button primary" [disabled]="!p.available||!canOrder()" (click)="add(p,quantity);detail.set(null)">{{p.available?'Añadir · '+money(p.price*quantity):'Agotado'}}<s-icon name="plus"/></button></div></div></section></div>}
-
-@if(cartOpen()){<div class="modal-backdrop drawer-backdrop guest-overlay" (click)="cartOpen.set(false)"><section class="order-drawer cart-drawer" role="dialog" aria-modal="true" aria-label="Mi carrito" (click)="$event.stopPropagation()"><header><div><div class="eyebrow">JUSTO LO QUE SE TE ANTOJÓ</div><h2>Tu pedido<span>.</span></h2></div><button class="icon-button" aria-label="Cerrar carrito" (click)="cartOpen.set(false)"><s-icon name="close"/></button></header>@if(count()){@for(p of cartItems();track p.id){<div class="cart-item"><img [src]="photo(p.image)" [alt]="p.name"/><div><strong>{{p.name}}</strong><span>{{money(p.price)}}@if(!p.available){ · Agotado}</span><div class="quantity-control"><button [attr.aria-label]="'Quitar '+p.name" (click)="change(p.id,-1)"><s-icon name="minus"/></button><span>{{p.quantity}}</span><button [attr.aria-label]="'Añadir '+p.name" [disabled]="p.quantity>=20" (click)="change(p.id,1)"><s-icon name="plus"/></button></div></div><b>{{money(p.price*p.quantity)}}</b></div>}<form (ngSubmit)="checkout()"><label>¿Cómo te llamas?<input name="guestName" [(ngModel)]="guestName" placeholder="Para identificar tu pedido" maxlength="60" required autocomplete="given-name"/></label><label>Algo que debamos saber <span class="optional">(opcional)</span><textarea name="notes" [(ngModel)]="notes" maxlength="240" rows="2" placeholder="Por ejemplo: sin cebolla, por favor."></textarea></label><label>Un gracias para el equipo <span class="optional">(opcional)</span></label><div class="tip-options">@for(t of [0,10,15,20];track t){<button type="button" [class.active]="tip()===t" (click)="tip.set(t)">{{t===0?'Sin propina':t+'%'}}</button>}</div><div class="order-totals"><div><span>Subtotal</span><span>{{money(subtotal())}}</span></div><div><span>Propina</span><span>{{money(tipAmount())}}</span></div><div class="total"><strong>Total</strong><strong>{{money(total())}} MXN</strong></div></div>@if(error()){<p class="error-text" role="alert">{{error()}}</p>}<button class="button primary wide" [disabled]="busy()||!canOrder()">{{busy()?'Preparando tu pedido…':'Continuar al pago'}}<s-icon name="arrow"/></button><p class="checkout-note">Tu pedido llega a cocina cuando se confirma el pago.</p></form>}@else{<div class="empty guest-empty"><s-icon name="bag"/><h3>Un carrito lleno de posibilidades.</h3><p>Elige tu próximo favorito del menú.</p><button class="button primary" (click)="cartOpen.set(false);tab.set('menu')">Ver el menú</button></div>}</section></div>}
-
-@if(pending();as o){<div class="modal-backdrop guest-overlay"><section class="modal payment-modal" role="dialog" aria-modal="true" aria-label="Pago del pedido"><button class="icon-button modal-close" aria-label="Continuar el pago después" (click)="pending.set(null);tab.set('orders')"><s-icon name="close"/></button><div class="payment-illustration"><s-icon name="card"/></div><div class="eyebrow">UN PASO MÁS PARA DISFRUTAR</div><h2>{{d.demo?'Probemos tu pedido.':'Confirma tu pedido.'}}</h2><p>Pedido #{{o.number}} · Mesa {{o.tableNumber}}</p><strong class="payment-amount">{{money(o.total)}} <small>MXN</small></strong>
-@if(d.demo){<div class="demo-note">Este es un pago simulado. No necesitas tarjeta y no se realizará ningún cargo.</div><button class="button primary wide" [disabled]="busy()||!online()" (click)="pay(true)">{{busy()?'Confirmando…':'Simular pago exitoso'}}<s-icon name="check"/></button><button class="button secondary wide" [disabled]="busy()" (click)="pay(false)">Probar pago rechazado</button>}
-@else if(providers().length){<p>Elige cómo pagar a {{d.restaurant.name}}:</p>@if(providers().includes('stripe')){<button class="button primary wide" [disabled]="busy()||!online()" (click)="checkoutProvider('stripe')">Tarjeta · Apple Pay · Google Pay<s-icon name="card"/></button><p class="checkout-note">Apple Pay y Google Pay aparecerán en el checkout si tu dispositivo y tarjeta son compatibles.</p>}@if(providers().includes('mercadopago')){<button class="button secondary wide" [disabled]="busy()||!online()" (click)="checkoutProvider('mercadopago')">Mercado Pago<s-icon name="external"/></button>}<p class="checkout-note">Continuarás en la página segura de la pasarela. Aquí no solicitamos datos de tarjeta.</p>}
-@else{<div class="demo-note">El restaurante aún no ha conectado su cuenta de pagos. No se ha realizado ningún cargo.</div>}
-@if(error()){<p class="error-text" role="alert">{{error()}}</p>}<p class="checkout-note">Tu pedido llega a cocina únicamente después de confirmar el pago.</p></section></div>}
-@if(notice()){<div class="guest-toast" role="status"><s-icon name="check"/>{{notice()}}</div>}
-</div>}
-@else{<div class="loading-screen"><img src="/favicon.svg" alt="S-plit"/><h1>No pudimos abrir este menú.</h1><p>{{error()}}</p><button class="button primary" (click)="load()">Volver a intentar</button></div>}

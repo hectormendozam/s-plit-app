@@ -5,6 +5,7 @@ import { Config } from '../common/config';
 import { Entitlements } from '../billing/entitlements';
 import { missing } from '../common/errors';
 import { ProductDto, TableDto, ThemeDto } from './restaurants.dto';
+import { Translations } from './translations.service';
 
 @Injectable()
 export class Restaurants {
@@ -12,6 +13,7 @@ export class Restaurants {
     private readonly db: Database,
     private readonly config: Config,
     private readonly entitlements: Entitlements,
+    private readonly translations: Translations,
   ) {}
   async tenant(slug: string): Promise<string> {
     const [restaurant] = await this.db.query('select id from restaurants where slug=$1', [slug]);
@@ -59,6 +61,7 @@ export class Restaurants {
   }
   async product(tenant: string, input: ProductDto, id: string = randomUUID(), update = false) {
     return this.db.transaction(tenant, async () => {
+      const curated = this.translations.product(input);
       const values = [
         input.name.trim(),
         input.description,
@@ -67,16 +70,19 @@ export class Restaurants {
         input.image,
         input.available,
         input.featured,
+        input.nameEn?.trim() || curated?.nameEn || null,
+        input.descriptionEn?.trim() || curated?.descriptionEn || null,
+        input.categoryEn?.trim() || curated?.categoryEn || null,
       ];
       if (update) {
         const rows = await this.db.query(
-          'update products set name=$1,description=$2,category=$3,price=$4,image=$5,available=$6,featured=$7 where id=$8 returning id',
+          'update products set name=$1,description=$2,category=$3,price=$4,image=$5,available=$6,featured=$7,name_en=coalesce($8,name_en),description_en=coalesce($9,description_en),category_en=coalesce($10,category_en) where id=$11 returning id',
           [...values, id],
         );
         if (!rows.length) throw missing();
       } else
         await this.db.query(
-          'insert into products(name,description,category,price,image,available,featured,id,tenant_id) values($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+          'insert into products(name,description,category,price,image,available,featured,name_en,description_en,category_en,id,tenant_id) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',
           [...values, id, tenant],
         );
       return { id };

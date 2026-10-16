@@ -15,13 +15,14 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+const safeText = /^[^\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]*$/;
 export class LineDto {
   @IsUUID() productId!: string;
   @IsInt() @Min(1) @Max(20) quantity!: number;
 }
 export class CheckoutDto {
-  @IsString() @Length(1, 60) @Matches(/\S/) guestName!: string;
-  @IsOptional() @IsString() @Length(0, 240) notes = '';
+  @IsString() @Length(1, 60) @Matches(/\S/) @Matches(safeText) guestName!: string;
+  @IsOptional() @IsString() @Length(0, 240) @Matches(safeText) notes = '';
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(30)

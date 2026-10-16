@@ -9,6 +9,7 @@ import { IdentityController } from './identity/identity.controller';
 import { AccessGuard } from './identity/access';
 import { Restaurants } from './restaurants/restaurants.service';
 import { RestaurantsController } from './restaurants/restaurants.controller';
+import { Translations } from './restaurants/translations.service';
 import { Guests } from './orders/guests.service';
 import { OrderRepository } from './orders/orders.repository';
 import { Orders } from './orders/orders.service';
@@ -29,7 +30,11 @@ import { HealthController, Maintenance, Metrics } from './common/observability';
 export class CoreModule {}
 @Module({ providers: [Identity], controllers: [IdentityController], exports: [Identity] })
 export class IdentityModule {}
-@Module({ providers: [Restaurants], controllers: [RestaurantsController], exports: [Restaurants] })
+@Module({
+  providers: [Restaurants, Translations],
+  controllers: [RestaurantsController],
+  exports: [Restaurants],
+})
 export class RestaurantsModule {}
 @Module({
   imports: [RestaurantsModule],

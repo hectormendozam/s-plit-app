@@ -21,6 +21,8 @@ export async function createApp() {
       strictTransportSecurity: config.production ? { maxAge: 31536000 } : false,
       referrerPolicy: { policy: 'no-referrer' },
       frameguard: { action: 'deny' },
+      crossOriginOpenerPolicy: { policy: 'same-origin' },
+      crossOriginResourcePolicy: { policy: 'same-origin' },
     }),
   );
   app.use(app.get(Metrics).middleware);
@@ -43,6 +45,7 @@ export async function createApp() {
     new ValidationPipe({
       transform: true,
       whitelist: true,
+      forbidNonWhitelisted: true,
       forbidUnknownValues: true,
       transformOptions: { enableImplicitConversion: false },
       exceptionFactory: () =>
