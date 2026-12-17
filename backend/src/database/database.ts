@@ -6,7 +6,7 @@ import { Config } from '../common/config';
 export function connectionConfig(owner = false): PoolConfig {
   const url = (process.env.DATABASE_URL ?? 'postgresql://127.0.0.1:54329/split').replace(/^jdbc:/, '');
   const parsed = new URL(url);
-  const useUrlCredentials = process.env.ALLOW_DATABASE_URL_CREDENTIALS === 'true';
+  const useUrlCredentials = process.env.ALLOW_DATABASE_URL_CREDENTIALS === 'true' && !process.env.DATABASE_USER;
   if ((parsed.username || parsed.password) && !useUrlCredentials)
     throw new Error('Use DATABASE_USER/PASSWORD instead of credentials inside DATABASE_URL');
   return {

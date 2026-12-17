@@ -10,12 +10,22 @@ services:
     envVars:
       - key: HOST
         value: 0.0.0.0
+      - key: RENDER
+        value: "true"
       - key: DATABASE_URL
         fromDatabase:
           name: split-db
           property: connectionString
-      - key: ALLOW_DATABASE_URL_CREDENTIALS
-        value: "true"
+      - key: DATABASE_USER
+        value: split_app
+      - key: MIGRATION_USER
+        value: split_owner
+      - key: DATABASE_PASSWORD
+        generateValue: true
+      - key: MIGRATION_PASSWORD
+        fromDatabase:
+          name: split-db
+          property: password
       - key: DEMO_MODE
         value: "true"
       - key: SPLIT_PRODUCTION
