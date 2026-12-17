@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "module": "commonjs", "target": "ES2023", "moduleResolution": "node", "ignoreDeprecations": "6.0",
+    "module": "commonjs", "target": "ES2023", "moduleResolution": "node",
     "outDir": "dist", "rootDir": "src", "strict": true,
     "experimentalDecorators": true, "emitDecoratorMetadata": true,
     "esModuleInterop": true, "skipLibCheck": true, "sourceMap": true,

@@ -1,0 +1,73 @@
+services:
+  - type: web
+    name: split-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    preDeployCommand: node dist/database/prepare.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_HOST
+        fromDatabase:
+          name: split-db
+          property: host
+      - key: DATABASE_PORT
+        fromDatabase:
+          name: split-db
+          property: port
+      - key: DATABASE_NAME
+        fromDatabase:
+          name: split-db
+          property: database
+      - key: DATABASE_USER
+        fromDatabase:
+          name: split-db
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: split-db
+          property: password
+      - key: MIGRATION_USER
+        fromDatabase:
+          name: split-db
+          property: user
+      - key: MIGRATION_PASSWORD
+        fromDatabase:
+          name: split-db
+          property: password
+      - key: DEMO_MODE
+        value: "true"
+      - key: SPLIT_PRODUCTION
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: PAYMENTS_ENABLED
+        value: "false"
+      - key: PAYMENTS_LIVE
+        value: "false"
+      - key: COMMERCE_LAUNCH_APPROVED
+        value: "false"
+      - key: PUBLIC_ORIGIN
+        value: https://split-web.onrender.com
+      - key: ALLOWED_ORIGINS
+        value: https://split-web.onrender.com
+      - key: RESTAURANT_TIMEZONE
+        value: America/Mexico_City
+
+  - type: web
+    name: split-web
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+
+databases:
+  - name: split-db
+    plan: free
+    databaseName: split
+    user: split_owner

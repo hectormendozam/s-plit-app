@@ -9,9 +9,9 @@ export function connectionConfig(owner = false): PoolConfig {
   if (parsed.username || parsed.password)
     throw new Error('Use DATABASE_USER/PASSWORD instead of credentials inside DATABASE_URL');
   return {
-    host: parsed.hostname,
-    port: Number(parsed.port || 5432),
-    database: decodeURIComponent(parsed.pathname.slice(1)),
+    host: process.env.DATABASE_HOST ?? parsed.hostname,
+    port: Number(process.env.DATABASE_PORT ?? (parsed.port || 5432)),
+    database: process.env.DATABASE_NAME ?? decodeURIComponent(parsed.pathname.slice(1)),
     user: owner ? (process.env.MIGRATION_USER ?? 'split_owner') : (process.env.DATABASE_USER ?? 'split_app'),
     password: owner
       ? (process.env.MIGRATION_PASSWORD ?? 'split_owner_local_only')
