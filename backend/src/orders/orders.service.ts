@@ -80,7 +80,7 @@ export class Orders {
         [guest.id, input.requestKey],
       );
       if (existing) {
-        if (existing.request_hash !== requestHash)
+if (existing.request_hash !== requestHash)
           throw bad('Este intento de pago ya corresponde a otro carrito.');
         return this.repository.one(existing.id);
       }
