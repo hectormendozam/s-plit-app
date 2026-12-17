@@ -6,16 +6,16 @@ import { Config } from '../common/config';
 export function connectionConfig(owner = false): PoolConfig {
   const url = (process.env.DATABASE_URL ?? 'postgresql://127.0.0.1:54329/split').replace(/^jdbc:/, '');
   const parsed = new URL(url);
-  if (parsed.username || parsed.password)
+  if ((parsed.username || parsed.password) && process.env.ALLOW_DATABASE_URL_CREDENTIALS !== 'true')
     throw new Error('Use DATABASE_USER/PASSWORD instead of credentials inside DATABASE_URL');
   return {
     host: process.env.DATABASE_HOST ?? parsed.hostname,
     port: Number(process.env.DATABASE_PORT ?? (parsed.port || 5432)),
     database: process.env.DATABASE_NAME ?? decodeURIComponent(parsed.pathname.slice(1)),
-    user: owner ? (process.env.MIGRATION_USER ?? 'split_owner') : (process.env.DATABASE_USER ?? 'split_app'),
+    user: owner ? (process.env.MIGRATION_USER ?? parsed.username ?? 'split_owner') : (process.env.DATABASE_USER ?? parsed.username ?? 'split_app'),
     password: owner
-      ? (process.env.MIGRATION_PASSWORD ?? 'split_owner_local_only')
-      : (process.env.DATABASE_PASSWORD ?? 'split_local_only'),
+      ? (process.env.MIGRATION_PASSWORD ?? decodeURIComponent(parsed.password) ?? 'split_owner_local_only')
+      : (process.env.DATABASE_PASSWORD ?? decodeURIComponent(parsed.password) ?? 'split_local_only'),
     connectionTimeoutMillis: 5000,
     idleTimeoutMillis: 30000,
     application_name: owner ? 'split-migration' : 'split-api',
