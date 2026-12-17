@@ -14,4 +14,4 @@ COPY --chown=node:node migrations ./migrations
 COPY --chown=node:node package.json ./
 USER node
 EXPOSE 8080
-CMD ["node", "dist/main.js"]
+CMD ["sh", "-c", "node dist/database/prepare.js && node dist/main.js"]

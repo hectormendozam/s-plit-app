@@ -6,7 +6,6 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    preDeployCommand: node dist/database/prepare.js
     healthCheckPath: /api/health
     envVars:
       - key: HOST
