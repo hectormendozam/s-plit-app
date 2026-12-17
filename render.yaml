@@ -39,9 +39,9 @@ services:
       - key: COMMERCE_LAUNCH_APPROVED
         value: "false"
       - key: PUBLIC_ORIGIN
-        value: https://split-web.onrender.com
+        value: https://split-web-wq0i.onrender.com
       - key: ALLOWED_ORIGINS
-        value: https://split-web.onrender.com
+        value: https://split-web-wq0i.onrender.com
       - key: RESTAURANT_TIMEZONE
         value: America/Mexico_City
 
